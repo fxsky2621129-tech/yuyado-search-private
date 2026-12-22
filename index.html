@@ -208,6 +208,20 @@ footer{padding:22px 14px 36px;color:var(--muted);text-align:center;font-size:11p
     </div>
     <div class="actions"><button class="btn primary" data-search-kind="food" onclick="submitSearch('food')">ネットで検索 ↗</button><button class="btn secondary" onclick="resetFood()">条件をリセット</button></div>
   </div>
+  <section class="filters" aria-labelledby="foodDiscoveryHeading">
+    <h3 id="foodDiscoveryHeading">🎲 食事評価の高い宿を発見</h3>
+    <p class="small">上の都道府県・地域から、食事評価の条件を満たす宿をランダムで最大3軒表示します。全国を選ぶこともできます。</p>
+    <div class="grid2">
+      <div class="field"><label for="foodTheme">おすすめのテーマ</label><select id="foodTheme"><option value="meal">食事全般の高評価宿</option><option value="buffet">ビュッフェの宿</option><option value="viking">バイキングの宿</option></select></div>
+      <div class="field"><label for="foodMin">食事評価</label><select id="foodMin"><option value="4">4.0以上</option><option value="4.3">4.3以上</option><option value="4.5">4.5以上</option></select></div>
+    </div>
+    <div class="actions">
+      <button class="btn primary" type="button" id="foodDraw" onclick="discoverFood()">おすすめ3軒を表示 🎲</button>
+      <button class="btn secondary" type="button" id="foodRefresh" onclick="discoverFood(true)">候補を再取得</button>
+    </div>
+    <p class="small" id="foodDiscoveryInfo" role="status" aria-live="polite">楽天APIモードでは取得できた候補から抽選します。口コミ件数10件以上・食事評価4.0以上を初期条件とします。</p>
+    <div id="foodDiscoveryResults" class="cards"></div>
+  </section>
   <div class="sectionbar"><h3>検索結果 <span id="fResultCount"></span></h3><select id="fSort" class="sort" onchange="runFood()"><option value="match">一致度順</option><option value="dinner">夕食評価順</option><option value="breakfast">朝食評価順</option><option value="price">料金の安い順</option></select></div>
   <div id="fResults" class="cards"></div>
 </section>
@@ -283,7 +297,7 @@ footer{padding:22px 14px 36px;color:var(--muted);text-align:center;font-size:11p
 </section>
 </main>
 
-<footer>湯宿サーチ v1.12 — 登録データはこの端末に保存</footer>
+<footer>湯宿サーチ v1.13 — 登録データはこの端末に保存</footer>
 </div>
 
 <script>
@@ -456,7 +470,7 @@ function mapRakuten(payload){
  return rows.map((row,i)=>{
   const h=findNestedPart(row,'hotelBasicInfo')||{};const ri=findNestedPart(row,'hotelRatingInfo')||{};const di=findNestedPart(row,'hotelDetailInfo')||{};
   const text=[h.hotelName,h.hotelSpecial,di.hotelSpecial,di.hotelCaption,h.access].filter(Boolean).join(' ');
-  return {id:'rakuten_'+(h.hotelNo||i),name:h.hotelName||h.hotelKanaName||'名称未取得',pref:h.address1||'',area:h.address2||'',address:[h.address1,h.address2].filter(Boolean).join(''),price:n(h.hotelMinCharge),url:h.hotelInformationUrl||h.planListUrl||'',imageUrl:h.hotelImageUrl||h.hotelThumbnailUrl||'',overall:n(ri.reviewAverage||h.reviewAverage),bath:n(ri.bathAverage||h.bathAverage),meal:n(ri.mealAverage||h.mealAverage),dinner:n(ri.mealAverage||h.mealAverage),breakfast:n(ri.mealAverage||h.mealAverage),reviewCount:n(h.reviewCount||ri.reviewCount),source:'rakuten',features:apiFeatures(text),memo:'楽天トラベルAPI取得候補。条件タグは説明文中の語句から推定したもので、設備・貸切可否を確認済みではありません。料金・空室・プラン内容は予約ページで確認してください。'+(di.hotelSpecial||h.hotelSpecial?' '+(di.hotelSpecial||h.hotelSpecial):'')};
+  return {id:'rakuten_'+(h.hotelNo||i),name:h.hotelName||h.hotelKanaName||'名称未取得',pref:h.address1||'',area:h.address2||'',address:[h.address1,h.address2].filter(Boolean).join(''),price:n(h.hotelMinCharge),url:h.hotelInformationUrl||h.planListUrl||'',imageUrl:h.hotelImageUrl||h.hotelThumbnailUrl||'',overall:n(ri.reviewAverage||h.reviewAverage),bath:n(ri.bathAverage||h.bathAverage),meal:n(ri.mealAverage||h.mealAverage),dinner:n(ri.dinnerAverage||h.dinnerAverage),breakfast:n(ri.breakfastAverage||h.breakfastAverage),reviewCount:n(h.reviewCount||ri.reviewCount),source:'rakuten',features:apiFeatures(text),memo:'楽天トラベルAPI取得候補。条件タグは説明文中の語句から推定したもので、設備・貸切可否を確認済みではありません。料金・空室・プラン内容は予約ページで確認してください。'+(di.hotelSpecial||h.hotelSpecial?' '+(di.hotelSpecial||h.hotelSpecial):'')};
  });
 }
 let apiPage={onsen:1,food:1,all:1};
@@ -474,6 +488,79 @@ async function runRakuten(kind,page=1){
  }catch(e){box.innerHTML='<div class="notice" style="grid-column:1/-1">楽天APIから取得できませんでした。アプリID・アクセスキー、または楽天APIの検索条件を確認してください。<br><span class="small">'+esc(e.message||'通信エラー')+'</span></div>';document.getElementById(prefix+'ResultCount').textContent=''}
  if(button){button.disabled=false;button.textContent='楽天APIで検索'}
 }
+// A separate food discovery panel: no extra requests for reshuffling the same candidates.
+let foodPool={key:'',rows:[],last:[]},foodRun=0,foodLoading=false;
+const foodById=id=>document.getElementById(id);
+function foodDiscoveryOptions(){
+ const mode=val('searchMode'),pref=val('fPref'),area=val('fArea').trim(),theme=val('foodTheme')||'meal',min=Number(val('foodMin'))||4;
+ return {mode,pref,area,theme,min,key:JSON.stringify([mode,pref,area,theme,min])};
+}
+function scoreValue(value){const score=Number(value);return Number.isFinite(score)&&score>0&&score<=5?score:null}
+function foodScore(inn){
+ if(inn.source==='rakuten')return scoreValue(inn.meal);
+ const ratings=[inn.breakfast,inn.dinner].map(scoreValue).filter(v=>v!==null);
+ return ratings.length?ratings.reduce((a,b)=>a+b,0)/ratings.length:null;
+}
+function foodThemeText(theme){return theme==='buffet'?'ビュッフェ':theme==='viking'?'バイキング':'温泉'}
+function foodDiscoveryKeyword(o){return [o.pref,o.area,foodThemeText(o.theme)].filter(Boolean).join(' ')}
+function eligibleFood(rows,o){
+ const seen=new Set();
+ return rows.filter(inn=>{
+  if(!inn||inn.demo||!inn.id||seen.has(inn.id))return false;
+  const score=foodScore(inn);
+  if(score===null||score<o.min)return false;
+  if(o.pref&&inn.pref!==o.pref)return false;
+  if(o.mode==='rakuten'&&!(Number(inn.reviewCount)>=10))return false;
+  if(o.mode==='saved'&&o.area&&!([inn.area,inn.address,inn.name].join(' ').includes(o.area)))return false;
+  if(o.mode==='saved'&&o.theme!=='meal'&&!(inn.features||[]).some(k=>k==='breakfastBuffet'||k==='dinnerBuffet'))return false;
+  seen.add(inn.id);return true;
+ });
+}
+function foodDrawRows(rows,last=[],count=3,random=Math.random){
+ const recent=new Set(last),first=rows.filter(x=>!recent.has(x.id)),second=rows.filter(x=>recent.has(x.id));
+ const shuffle=list=>{const copy=list.slice();for(let i=copy.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]]}return copy};
+ return [...shuffle(first),...shuffle(second)].slice(0,count);
+}
+function safeHotelLink(value){try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}}
+function foodDiscoveryCard(inn,o){
+ const api=inn.source==='rakuten',url=safeHotelLink(inn.url),image=safeHotelLink(inn.imageUrl),rating=foodScore(inn);
+ return `<article class="card">${image?'<img class="cardimage" src="'+esc(image)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">':''}<h4>${esc(inn.name)}</h4><div class="meta">${esc(inn.pref)} ${esc(inn.area||'')}</div><div class="ratings"><div class="rating">${api?'楽天 食事評価':'登録食事評価'}<b>${rating.toFixed(1)}</b></div>${api?'<div class="rating">宿の口コミ<b>'+Number(inn.reviewCount).toLocaleString()+'件</b></div>':''}</div><p class="small">${o.theme==='meal'?'食事評価の高い候補':api?foodThemeText(o.theme)+'の検索候補（提供・有名店かは未確認）':'登録済みのビュッフェ条件の宿'}</p><div class="cardactions">${url?'<a class="linkbtn" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+(api?'楽天の宿・プランを見る':'登録先サイト')+'</a>':''}${inn.address?'<a class="linkbtn" href="'+mapUrl(inn.address)+'" target="_blank" rel="noopener noreferrer">地図</a>':''}</div></article>`;
+}
+function resetFoodDiscovery(){
+ foodRun++;foodPool={key:'',rows:[],last:[]};foodLoading=false;
+ foodById('foodDraw').disabled=false;foodById('foodRefresh').disabled=false;foodById('foodDraw').textContent='おすすめ3軒を表示 🎲';
+ foodById('foodDiscoveryResults').innerHTML='';
+ foodById('foodDiscoveryInfo').textContent=isWebSearch()?'Google検索では宿の評価を取得できません。楽天APIまたは登録宿モードで抽選できます。':isApiSearch()?'取得した楽天の候補から、宿の口コミ10件以上・指定の食事評価以上を抽選します。':'サンプルを除く登録宿の食事評価で抽選します。';
+}
+async function discoverFood(refresh=false){
+ const o=foodDiscoveryOptions(),box=foodById('foodDiscoveryResults'),info=foodById('foodDiscoveryInfo'),button=foodById('foodDraw'),refreshButton=foodById('foodRefresh');
+ if(foodLoading)return;
+ if(o.mode==='web'){
+  const query=[o.pref,o.area,o.theme==='meal'?'食事 評判 の良い 温泉宿':foodThemeText(o.theme)+' 評判 温泉宿'].filter(Boolean).join(' ');
+  const url=googleLink(query);box.innerHTML='<div class="notice" style="grid-column:1/-1">無料Google検索では実際の食事評価を取得できないため抽選表示できません。<br><a class="linkbtn" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">食事の評判が良い宿をネットで探す ↗</a></div>';return;
+ }
+ if(o.mode==='saved'){foodPool={key:o.key,rows:eligibleFood(getData(),o),last:foodPool.key===o.key?foodPool.last:[]}}
+ else if(refresh||foodPool.key!==o.key){
+  const cfg=getRakutenConfig();
+  if(!cfg.appId||!cfg.accessKey){box.innerHTML='<div class="notice" style="grid-column:1/-1">楽天APIの接続設定にアプリID・アクセスキーを入力してください。Google検索・登録宿モードも利用できます。</div>';return}
+  const run=++foodRun;foodLoading=true;button.disabled=refreshButton.disabled=true;info.textContent='楽天トラベルから候補を取得中…';box.innerHTML='';
+  try{
+   const p=new URLSearchParams({applicationId:cfg.appId,accessKey:cfg.accessKey,format:'json',formatVersion:'2',hits:'30',page:'1',datumType:'1',responseType:'large',keyword:foodDiscoveryKeyword(o)});
+   const res=await fetch('https://openapi.rakuten.co.jp/engine/api/Travel/KeywordHotelSearch/20170426?'+p.toString());
+   const payload=await res.json();if(!res.ok||payload.error)throw new Error(payload.error_description||payload.error||'APIエラー');
+   if(run!==foodRun||foodDiscoveryOptions().key!==o.key)return;
+   foodPool={key:o.key,rows:eligibleFood(mapRakuten(payload),o),last:[]};
+  }catch(e){
+   if(run===foodRun){foodPool={key:'',rows:[],last:[]};info.textContent='候補を取得できませんでした。楽天APIの接続設定・通信を確認してください。';box.innerHTML=''}
+   return;
+  }finally{if(run===foodRun){foodLoading=false;button.disabled=refreshButton.disabled=false}}
+ }
+ const rows=foodPool.rows,draw=foodDrawRows(rows,foodPool.last);foodPool.last=draw.map(x=>x.id);
+ info.textContent=rows.length?'食事評価 '+o.min.toFixed(1)+'以上の候補 '+rows.length+'軒から '+draw.length+'軒を抽選。'+(o.mode==='rakuten'?'取得できた最大30軒の中から選んでいます。全国順位ではありません。':'登録データの中から選んでいます。'):'条件に合う候補がありません。地域・テーマ・評価を変えて探してください。';
+ box.innerHTML=draw.length?draw.map(x=>foodDiscoveryCard(x,o)).join(''):'<div class="empty" style="grid-column:1/-1">条件に合う評価付きの宿は見つかりませんでした。</div>';
+ button.textContent=rows.length>3?'別のおすすめを表示 🎲':'おすすめ3軒を表示 🎲';
+}
+for(const id of ['foodTheme','foodMin','fPref','fArea'])foodById(id).addEventListener('input',resetFoodDiscovery);
 function apiPrompt(kind){const prefix={onsen:'o',food:'f',all:'a'}[kind];document.getElementById(prefix+'Results').innerHTML='<div class="empty" style="grid-column:1/-1">条件を選んで「楽天APIで検索」を押してください。</div>';document.getElementById(prefix+'ResultCount').textContent=''}
 function webSearchQuery(kind){
  const fields={onsen:['oPref','oArea','oC'],food:['fPref','fArea','fC'],all:['aPref','aWord','aC']}[kind];
@@ -507,6 +594,7 @@ function updateNiftyBathSearch(){
 function resetDayBath(){for(const id of ['dPref','dArea','dBathKind'])document.getElementById(id).value='';updateNiftyBathSearch()}
 updateNiftyBathSearch();
 function changeSearchMode(){
+ resetFoodDiscovery();
  const mode=document.getElementById('searchMode').value;const web=mode==='web',api=mode==='rakuten';
  document.getElementById('searchModeHelp').textContent=api?'地域や条件を選んで「楽天APIで検索」を押すと、楽天トラベル掲載施設をアプリ内に表示します。':web?'地域や条件を選ぶと無料Google検索を別画面で開きます。':'この端末に登録した宿だけを検索します。';
  for(const id of ['oBathWordBox','aBathWordBox'])document.getElementById(id).classList.toggle('hidden',!api);
@@ -536,7 +624,7 @@ function runFood(){
  let list=commonFilter(pref,area,'',c).filter(x=>!min||(Math.max(n(x.inn.dinner),n(x.inn.breakfast))>=n(min)));
  render(sortList(list,fSort.value),'fResults','fResultCount')
 }
-function resetFood(){fPref.value='';fArea.value='';fRating.value='';document.querySelectorAll('.fC').forEach(x=>x.checked=false);runFood()}
+function resetFood(){fPref.value='';fArea.value='';fRating.value='';foodById('foodTheme').value='meal';foodById('foodMin').value='4';resetFoodDiscovery();document.querySelectorAll('.fC').forEach(x=>x.checked=false);runFood()}
 function runAll(){
  if(isWebSearch()){renderWebSearch('all');return}if(isApiSearch()){apiPrompt('all');return}
  data=getData();
@@ -610,6 +698,6 @@ function importData(ev){
 
 changeSearchMode();renderFavorites();renderManage();
 </script>
-<script src="./pwa.js?v=1.12.0"></script>
+<script src="./pwa.js?v=1.13.0"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 const PREFIX = 'yuyado-search-pwa-';
-const CACHE = PREFIX + 'v1.12.0';
-const ASSETS = ['./', './index.html', './pwa.js?v=1.12.0', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const CACHE = PREFIX + 'v1.13.0';
+const ASSETS = ['./', './index.html', './pwa.js?v=1.13.0', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
