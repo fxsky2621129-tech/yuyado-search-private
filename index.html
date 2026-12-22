@@ -170,8 +170,23 @@ footer{padding:22px 14px 36px;color:var(--muted);text-align:center;font-size:11p
 <section id="daybath" class="panel">
   <div class="hero">
     <h2>🛁 スーパー銭湯・日帰り貸切風呂</h2>
-    <p>スーパー銭湯や日帰り温泉の家族風呂・貸切風呂を、都道府県・市町村や温泉地から探せます。</p>
+    <p>スーパー銭湯や日帰り温泉の家族風呂・貸切風呂を、現在地または都道府県・市町村から探せます。</p>
   </div>
+  <section class="filters" aria-labelledby="dayGpsHeading">
+    <h3 id="dayGpsHeading">📍 現在地周辺で探す</h3>
+    <p class="small">下の施設の種類・追加条件を使い、現在地の周辺をGoogleマップで検索します。都道府県・市町村の指定は使いません。</p>
+    <div class="actions">
+      <button class="btn primary" type="button" id="dayGpsGet" onclick="getDayGps()">現在地GPSを取得</button>
+      <button class="btn secondary" type="button" id="dayGpsClear" onclick="resetDayGps()">現在地を解除</button>
+    </div>
+    <p class="small" id="dayGpsStatus" role="status" aria-live="polite">位置情報はボタンを押した時だけ取得します。</p>
+    <div class="actions hidden" id="dayGpsLinks">
+      <a class="btn primary" style="text-decoration:none" id="dayGpsPrivate">📍 貸切風呂を周辺検索 ↗</a>
+      <a class="btn primary" style="text-decoration:none" id="dayGpsFamily">📍 家族風呂を周辺検索 ↗</a>
+    </div>
+    <div class="actions"><a class="btn secondary" style="text-decoration:none" id="dayGpsFallback" target="_blank" rel="noopener noreferrer">Googleマップの現在地で検索 ↗</a></div>
+    <p class="small">GPS取得後の2つの検索はAndroidの地図アプリに位置と検索語を渡します。開けない場合はGoogleマップの現在地検索をご利用ください。位置は端末内に保存せず、距離順や貸切設備の有無は保証されません。</p>
+  </section>
   <div class="filters">
     <div class="grid2"><div class="field"><label for="dPref">都道府県</label><select id="dPref" onchange="updateNiftyBathSearch()"></select></div>
     <div class="field"><label for="dArea">市町村・温泉地</label><input id="dArea" placeholder="例：下呂、奥飛騨" oninput="updateNiftyBathSearch()"></div></div>
@@ -299,7 +314,7 @@ footer{padding:22px 14px 36px;color:var(--muted);text-align:center;font-size:11p
 </section>
 </main>
 
-<footer>湯宿サーチ v1.14 — 登録データはこの端末に保存</footer>
+<footer>湯宿サーチ v1.15 — 登録データはこの端末に保存</footer>
 </div>
 
 <script>
@@ -378,6 +393,7 @@ document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
  b.classList.add('active'); document.getElementById(b.dataset.tab).classList.add('active');
  document.getElementById('searchModeBox').classList.toggle('hidden',b.dataset.tab==='daybath');
  document.getElementById('apiSettings').classList.toggle('hidden',b.dataset.tab==='daybath');
+ if(b.dataset.tab!=='daybath') resetDayGps();
  if(b.dataset.tab==='favorites') renderFavorites();
  if(b.dataset.tab==='manage') renderManage();
 }));
@@ -596,8 +612,49 @@ function updateNiftyBathSearch(){
  const web=document.getElementById('dayBathWeb');web.href=googleLink(query);
  web.textContent=(facility==='super'?'スーパー銭湯の貸切・家族風呂を検索':facility==='day'?'日帰り温泉の貸切・家族風呂を検索':'日帰り利用できる貸切・家族風呂を検索')+' ↗';
  document.getElementById('niftyBathSummary').textContent='検索条件：'+query+' ／ ニフティ一覧：'+(pref||'全国');
+ updateDayGpsLinks();
 }
-function resetDayBath(){for(const id of ['dPref','dArea','dBathKind'])document.getElementById(id).value='';document.getElementById('dFacility').value='super';updateNiftyBathSearch()}
+let dayPosition=null,dayGpsRequest=0;
+function dayGpsKeywords(bath){
+ const type=val('dFacility')||'super';
+ return [type==='super'?'スーパー銭湯':type==='day'?'日帰り温泉':'日帰り温泉',bath,val('dBathKind')].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(' ');
+}
+function geoSearchLink(coords,query){
+ const lat=coords.latitude,lon=coords.longitude;
+ if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return '';
+ return 'geo:'+lat.toFixed(6)+','+lon.toFixed(6)+'?q='+encodeURIComponent(query);
+}
+function updateDayGpsLinks(){
+ const fallback=document.getElementById('dayGpsFallback');
+ fallback.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(dayGpsKeywords('貸切風呂')+' 近く');
+ const links=document.getElementById('dayGpsLinks'),p=document.getElementById('dayGpsPrivate'),f=document.getElementById('dayGpsFamily');
+ const privateHref=dayPosition?geoSearchLink(dayPosition,dayGpsKeywords('貸切風呂')):'',familyHref=dayPosition?geoSearchLink(dayPosition,dayGpsKeywords('家族風呂')):'';
+ links.classList.toggle('hidden',!privateHref||!familyHref);
+ if(privateHref&&familyHref){p.href=privateHref;f.href=familyHref}else{p.removeAttribute('href');f.removeAttribute('href')}
+}
+function resetDayGps(){
+ dayGpsRequest++;dayPosition=null;document.getElementById('dayGpsGet').disabled=false;
+ document.getElementById('dayGpsStatus').textContent='位置情報はボタンを押した時だけ取得します。';
+ updateDayGpsLinks();
+}
+function getDayGps(){
+ resetDayGps();const status=document.getElementById('dayGpsStatus'),button=document.getElementById('dayGpsGet'),run=++dayGpsRequest;
+ if(!navigator.geolocation){status.textContent='GPS取得に対応していません。Googleマップの現在地検索をご利用ください。';return}
+ status.textContent='現在地を取得中…';button.disabled=true;
+ navigator.geolocation.getCurrentPosition(pos=>{
+   if(run!==dayGpsRequest)return;
+   button.disabled=false;
+   const {latitude,longitude,accuracy}=pos.coords;
+   if(!geoSearchLink({latitude,longitude},'貸切風呂')){status.textContent='現在地を取得できませんでした。';return}
+   dayPosition={latitude,longitude};updateDayGpsLinks();
+   status.textContent='現在地取得済み。'+(Number.isFinite(accuracy)?'精度の目安：約'+Math.round(accuracy)+' m。':'')+'貸切風呂または家族風呂を選んでください。';
+ },err=>{
+   if(run!==dayGpsRequest)return;
+   button.disabled=false;dayPosition=null;updateDayGpsLinks();
+   status.textContent=err.code===1?'位置情報が許可されていません。Chromeのサイト権限をご確認ください。':err.code===3?'位置情報の取得がタイムアウトしました。再取得するかGoogleマップの現在地検索をご利用ください。':'現在地を取得できませんでした。位置情報をONにするかGoogleマップの現在地検索をご利用ください。';
+ },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+}
+function resetDayBath(){for(const id of ['dPref','dArea','dBathKind'])document.getElementById(id).value='';document.getElementById('dFacility').value='super';resetDayGps();updateNiftyBathSearch()}
 updateNiftyBathSearch();
 function changeSearchMode(){
  resetFoodDiscovery();
@@ -704,6 +761,6 @@ function importData(ev){
 
 changeSearchMode();renderFavorites();renderManage();
 </script>
-<script src="./pwa.js?v=1.14.0"></script>
+<script src="./pwa.js?v=1.15.0"></script>
 </body>
 </html>
