@@ -169,22 +169,24 @@ footer{padding:22px 14px 36px;color:var(--muted);text-align:center;font-size:11p
 
 <section id="daybath" class="panel">
   <div class="hero">
-    <h2>🛁 ニフティ温泉で貸切・家族風呂を探す</h2>
-    <p>都道府県からニフティ温泉の一覧へ。市町村・温泉地や貸切露天風呂など、条件を絞った無料検索もできます。</p>
+    <h2>🛁 スーパー銭湯・日帰り貸切風呂</h2>
+    <p>スーパー銭湯や日帰り温泉の家族風呂・貸切風呂を、都道府県・市町村や温泉地から探せます。</p>
   </div>
   <div class="filters">
     <div class="grid2"><div class="field"><label for="dPref">都道府県</label><select id="dPref" onchange="updateNiftyBathSearch()"></select></div>
     <div class="field"><label for="dArea">市町村・温泉地</label><input id="dArea" placeholder="例：下呂、奥飛騨" oninput="updateNiftyBathSearch()"></div></div>
+    <div class="field"><label for="dFacility">探す施設</label><select id="dFacility" onchange="updateNiftyBathSearch()"><option value="super">スーパー銭湯を優先</option><option value="day">日帰り温泉・温浴施設</option><option value="all">日帰り利用できる宿を含む</option></select></div>
     <div class="field"><label for="dBathKind">追加条件</label><select id="dBathKind" onchange="updateNiftyBathSearch()"><option value="">指定なし</option><option value="貸切露天風呂">貸切露天風呂</option><option value="源泉かけ流し">源泉かけ流し</option><option value="個室休憩">個室休憩付き</option></select></div>
     <div class="actions">
-      <a class="btn primary" style="text-decoration:none" id="niftyBathSearch" href="https://onsen.nifty.com/ft-kashikiri/" target="_blank" rel="noopener noreferrer">ニフティ温泉で検索 ↗</a>
-      <a class="btn secondary" style="text-decoration:none" id="niftyBathDetail" target="_blank" rel="noopener noreferrer">ニフティの絞り込み検索 ↗</a>
-      <a class="btn secondary" style="text-decoration:none" id="dayBathWeb" target="_blank" rel="noopener noreferrer">日帰り家族風呂をネットで探す ↗</a>
+      <a class="btn primary" style="text-decoration:none" id="dayBathWeb" target="_blank" rel="noopener noreferrer">スーパー銭湯の貸切・家族風呂を検索 ↗</a>
+      <a class="btn secondary" style="text-decoration:none" id="niftyBathDetail" target="_blank" rel="noopener noreferrer">ニフティ掲載施設の絞り込み ↗</a>
+      <a class="btn secondary" style="text-decoration:none" id="niftyBathSearch" href="https://onsen.nifty.com/ft-kashikiri/" target="_blank" rel="noopener noreferrer">ニフティ 貸切風呂一覧 ↗</a>
+      <a class="btn secondary" style="text-decoration:none" id="niftyFamilyBath" href="https://onsen.nifty.com/ft-kazokuhuro/" target="_blank" rel="noopener noreferrer">ニフティ 家族風呂一覧 ↗</a>
       <button class="btn secondary" type="button" onclick="resetDayBath()">条件をリセット</button>
     </div>
     <p class="small" id="niftyBathSummary" role="status">全国の貸切風呂・個室風呂一覧を開きます。</p>
   </div>
-  <div class="notice">ニフティ一覧は都道府県のみ反映します。詳細検索は市町村・温泉地・追加条件をGoogleへ送信して探します。日帰り可否、家族風呂の利用条件、料金、予約の要否は各施設の案内で確認してください。</div>
+  <div class="notice">上の検索ボタンは施設の種類・地域・追加条件をGoogleへ送信して探します。ニフティの貸切風呂一覧・家族風呂一覧は都道府県のみ反映し、宿泊施設も含みます。検索結果には条件が異なる施設が混じる場合があります。貸切・家族風呂そのものの有無、日帰り可否、料金、予約の要否は各施設の公式案内で確認してください。</div>
 </section>
 
 <section id="food" class="panel">
@@ -297,7 +299,7 @@ footer{padding:22px 14px 36px;color:var(--muted);text-align:center;font-size:11p
 </section>
 </main>
 
-<footer>湯宿サーチ v1.13 — 登録データはこの端末に保存</footer>
+<footer>湯宿サーチ v1.14 — 登録データはこの端末に保存</footer>
 </div>
 
 <script>
@@ -586,12 +588,16 @@ const niftyPrefSlugs=['','hokkaido','aomori','iwate','miyagi','akita','yamagata'
 function updateNiftyBathSearch(){
  const pref=val('dPref'),slug=niftyPrefSlugs[prefs.indexOf(pref)]||'';
  document.getElementById('niftyBathSearch').href='https://onsen.nifty.com/ft-kashikiri/'+(slug?slug+'/':'');
- const query=[pref,val('dArea').trim(),'日帰り',BATH_OR,val('dBathKind')].filter(Boolean).join(' ');
+ document.getElementById('niftyFamilyBath').href='https://onsen.nifty.com/ft-kazokuhuro/'+(slug?slug+'/':'');
+ const facility=val('dFacility')||'super';
+ const typeQuery=facility==='super'?'"スーパー銭湯"':facility==='day'?'("日帰り温泉" OR "温浴施設")':'日帰り';
+ const query=[pref,val('dArea').trim(),typeQuery,BATH_OR,val('dBathKind')].filter(Boolean).join(' ');
  document.getElementById('niftyBathDetail').href=googleLink(query+' site:onsen.nifty.com');
- document.getElementById('dayBathWeb').href=googleLink(query);
- document.getElementById('niftyBathSummary').textContent=(pref||'全国')+'の一覧／詳細検索：'+query;
+ const web=document.getElementById('dayBathWeb');web.href=googleLink(query);
+ web.textContent=(facility==='super'?'スーパー銭湯の貸切・家族風呂を検索':facility==='day'?'日帰り温泉の貸切・家族風呂を検索':'日帰り利用できる貸切・家族風呂を検索')+' ↗';
+ document.getElementById('niftyBathSummary').textContent='検索条件：'+query+' ／ ニフティ一覧：'+(pref||'全国');
 }
-function resetDayBath(){for(const id of ['dPref','dArea','dBathKind'])document.getElementById(id).value='';updateNiftyBathSearch()}
+function resetDayBath(){for(const id of ['dPref','dArea','dBathKind'])document.getElementById(id).value='';document.getElementById('dFacility').value='super';updateNiftyBathSearch()}
 updateNiftyBathSearch();
 function changeSearchMode(){
  resetFoodDiscovery();
@@ -698,6 +704,6 @@ function importData(ev){
 
 changeSearchMode();renderFavorites();renderManage();
 </script>
-<script src="./pwa.js?v=1.13.0"></script>
+<script src="./pwa.js?v=1.14.0"></script>
 </body>
 </html>
