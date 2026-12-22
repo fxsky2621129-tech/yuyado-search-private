@@ -160,6 +160,7 @@ footer{padding:22px 14px 36px;color:var(--muted);text-align:center;font-size:11p
       <label class="check"><input type="checkbox" class="oC" value="openAir">露天風呂あり</label>
       <label class="check"><input type="checkbox" class="oC" value="privateBath">完全貸切風呂あり</label>
     </div>
+<div class="field hidden" id="oBathWordBox"><label for="oBathWord">家族・貸切風呂の検索語（楽天API）</label><select id="oBathWord"><option value="貸切風呂">貸切風呂（標準）</option><option value="家族風呂">家族風呂</option><option value="貸切露天風呂">貸切露天風呂</option><option value="貸切温泉">貸切温泉</option><option value="完全貸切">完全貸切</option></select><p class="small">家族・貸切風呂の条件を選んだときに使用します。見つからない場合は検索語を切り替えてください。</p></div>
     <div class="actions"><button class="btn primary" data-search-kind="onsen" onclick="submitSearch('onsen')">ネットで検索 ↗</button><button class="btn secondary" onclick="resetOnsen()">条件をリセット</button></div>
   </div>
   <div class="sectionbar"><h3>検索結果 <span id="oResultCount"></span></h3><select id="oSort" class="sort" onchange="runOnsen()"><option value="match">一致度順</option><option value="bath">風呂評価順</option><option value="price">料金の安い順</option></select></div>
@@ -169,17 +170,21 @@ footer{padding:22px 14px 36px;color:var(--muted);text-align:center;font-size:11p
 <section id="daybath" class="panel">
   <div class="hero">
     <h2>🛁 ニフティ温泉で貸切・家族風呂を探す</h2>
-    <p>都道府県を選んで、ニフティ温泉の「貸切風呂・個室風呂」一覧を開きます。</p>
+    <p>都道府県からニフティ温泉の一覧へ。市町村・温泉地や貸切露天風呂など、条件を絞った無料検索もできます。</p>
   </div>
   <div class="filters">
-    <div class="field"><label for="dPref">都道府県</label><select id="dPref" onchange="updateNiftyBathSearch()"></select></div>
+    <div class="grid2"><div class="field"><label for="dPref">都道府県</label><select id="dPref" onchange="updateNiftyBathSearch()"></select></div>
+    <div class="field"><label for="dArea">市町村・温泉地</label><input id="dArea" placeholder="例：下呂、奥飛騨" oninput="updateNiftyBathSearch()"></div></div>
+    <div class="field"><label for="dBathKind">追加条件</label><select id="dBathKind" onchange="updateNiftyBathSearch()"><option value="">指定なし</option><option value="貸切露天風呂">貸切露天風呂</option><option value="源泉かけ流し">源泉かけ流し</option><option value="個室休憩">個室休憩付き</option></select></div>
     <div class="actions">
       <a class="btn primary" style="text-decoration:none" id="niftyBathSearch" href="https://onsen.nifty.com/ft-kashikiri/" target="_blank" rel="noopener noreferrer">ニフティ温泉で検索 ↗</a>
+      <a class="btn secondary" style="text-decoration:none" id="niftyBathDetail" target="_blank" rel="noopener noreferrer">ニフティの絞り込み検索 ↗</a>
+      <a class="btn secondary" style="text-decoration:none" id="dayBathWeb" target="_blank" rel="noopener noreferrer">日帰り家族風呂をネットで探す ↗</a>
       <button class="btn secondary" type="button" onclick="resetDayBath()">条件をリセット</button>
     </div>
     <p class="small" id="niftyBathSummary" role="status">全国の貸切風呂・個室風呂一覧を開きます。</p>
   </div>
-  <div class="notice">ニフティ温泉のサイトを別画面で開きます。市区町村や日帰り利用などの絞り込みは、移動先で指定してください。家族風呂の利用条件・予約方法は各施設の案内で確認できます。</div>
+  <div class="notice">ニフティ一覧は都道府県のみ反映します。詳細検索は市町村・温泉地・追加条件をGoogleへ送信して探します。日帰り可否、家族風呂の利用条件、料金、予約の要否は各施設の案内で確認してください。</div>
 </section>
 
 <section id="food" class="panel">
@@ -218,6 +223,7 @@ footer{padding:22px 14px 36px;color:var(--muted);text-align:center;font-size:11p
       <div class="field"><label>都道府県</label><select id="aPref"></select></div>
     </div>
     <div class="checks" id="allChecks"></div>
+<div class="field hidden" id="aBathWordBox"><label for="aBathWord">家族・貸切風呂の検索語（楽天API）</label><select id="aBathWord"><option value="貸切風呂">貸切風呂（標準）</option><option value="家族風呂">家族風呂</option><option value="貸切露天風呂">貸切露天風呂</option><option value="貸切温泉">貸切温泉</option><option value="完全貸切">完全貸切</option></select><p class="small">家族・貸切風呂の条件を選んだときに使用します。見つからない場合は検索語を切り替えてください。</p></div>
     <div class="actions"><button class="btn primary" data-search-kind="all" onclick="submitSearch('all')">ネットで検索 ↗</button><button class="btn secondary" onclick="resetAll()">条件をリセット</button></div>
   </div>
   <div class="sectionbar"><h3>検索結果 <span id="aResultCount"></span></h3><select id="aSort" class="sort" onchange="runAll()"><option value="match">一致度順</option><option value="overall">総合評価順</option><option value="price">料金の安い順</option></select></div>
@@ -277,7 +283,7 @@ footer{padding:22px 14px 36px;color:var(--muted);text-align:center;font-size:11p
 </section>
 </main>
 
-<footer>湯宿サーチ v1.11 — 登録データはこの端末に保存</footer>
+<footer>湯宿サーチ v1.12 — 登録データはこの端末に保存</footer>
 </div>
 
 <script>
@@ -391,15 +397,19 @@ function render(list,target,countId,manage=false){
  if(countId) document.getElementById(countId).textContent=`(${list.length}件)`;
 }
 function selected(cls){return [...document.querySelectorAll('.'+cls+':checked')].map(x=>x.value)}
+function hasFeature(inn,key){
+ const features=inn.features||[];
+ return features.includes(key)||(key==='familyBath'&&features.includes('privateBath'));
+}
 function calcMatch(inn,conditions){
  if(!conditions.length)return 100;
- const hit=conditions.filter(c=>(inn.features||[]).includes(c)).length;
+ const hit=conditions.filter(c=>hasFeature(inn,c)).length;
  return Math.round(hit/conditions.length*100)
 }
 function commonFilter(pref,area,price,conditions){
  return data.map(inn=>({inn,match:calcMatch(inn,conditions)})).filter(x=>{
    const i=x.inn;
-   return (!pref||i.pref===pref)&&(!area||((i.area||'')+(i.name||'')+(i.memo||'')).includes(area))&&(!price||n(i.price)<=n(price))&&conditions.every(c=>(i.features||[]).includes(c))
+   return (!pref||i.pref===pref)&&(!area||((i.area||'')+(i.name||'')+(i.memo||'')).includes(area))&&(!price||n(i.price)<=n(price))&&conditions.every(c=>hasFeature(i,c))
  })
 }
 function sortList(list,mode){
@@ -415,12 +425,25 @@ function sortList(list,mode){
 }
 function isWebSearch(){return document.getElementById('searchMode').value==='web'}
 function isApiSearch(){return document.getElementById('searchMode').value==='rakuten'}
+const BATH_KEYS=['familyBath','privateBath'];
+const BATH_OR='("家族風呂" OR "貸切風呂" OR "貸切露天風呂" OR "貸切温泉" OR "貸し切り風呂")';
+const BATH_WORDS=['貸切風呂','家族風呂','貸切露天風呂','貸切温泉','完全貸切'];
+function bathRequested(keys){return keys.some(k=>BATH_KEYS.includes(k))}
 function apiKeyword(kind){
  const fields={onsen:['oPref','oArea','oC'],food:['fPref','fArea','fC'],all:['aPref','aWord','aC']}[kind];
  const words={gensen:'源泉かけ流し',roomOpenAir:'露天風呂付き客室',roomHotSpring:'客室風呂 温泉',familyBath:'貸切風呂',openAir:'露天風呂',privateBath:'貸切風呂',breakfastBuffet:'朝食ビュッフェ',dinnerBuffet:'夕食ビュッフェ',roomDinner:'部屋食',kaiseki:'会席料理',localFood:'郷土料理',seafood:'海鮮料理'};
- return [val(fields[0]),val(fields[1]).trim(),...selected(fields[2]).map(k=>words[k])].filter(Boolean).join(' ');
+ const keys=selected(fields[2]);
+ const bathWord=kind==='onsen'?val('oBathWord'):kind==='all'?val('aBathWord'):'';
+ const keyword=BATH_WORDS.includes(bathWord)?bathWord:'貸切風呂';
+ return [val(fields[0]),val(fields[1]).trim(),...keys.filter(k=>!BATH_KEYS.includes(k)).map(k=>words[k]),bathRequested(keys)?keyword:''].filter(Boolean).join(' ');
 }
-function apiFeatures(text){const t=(text||'').toLowerCase();const m=[['gensen','源泉かけ流し'],['roomOpenAir','露天風呂付き客室'],['roomHotSpring','客室風呂'],['familyBath','貸切風呂'],['openAir','露天風呂'],['privateBath','完全貸切'],['breakfastBuffet','朝食ビュッフェ'],['dinnerBuffet','夕食ビュッフェ'],['roomDinner','部屋食'],['kaiseki','会席'],['localFood','郷土料理'],['seafood','海鮮']];return m.filter(x=>t.includes(x[1])).map(x=>x[0]);}
+function apiFeatures(text){const t=(text||'').normalize('NFKC').replace(/貸し切り/g,'貸切');const m=[['gensen','源泉かけ流し'],['roomOpenAir','露天風呂付き客室'],['roomHotSpring','客室風呂'],['openAir','露天風呂'],['breakfastBuffet','朝食ビュッフェ'],['dinnerBuffet','夕食ビュッフェ'],['roomDinner','部屋食'],['kaiseki','会席'],['localFood','郷土料理'],['seafood','海鮮']];const out=m.filter(x=>t.includes(x[1])).map(x=>x[0]);
+ const mention=/(?:家族風呂|貸切(?:露天|内湯)?風呂|貸切温泉|貸切湯)/;
+ const negative=/(?:家族風呂|貸切(?:露天|内湯)?風呂|貸切温泉|貸切湯)(?:は|が|の提供は|の利用は)?[\s　]*(?:ございません|ありません|なし|無し|不可|休止|中止)/;
+ if(mention.test(t)&&!negative.test(t))out.push('familyBath');
+ if(/完全貸切/.test(t)&&!negative.test(t))out.push('privateBath');
+ return out;
+}
 function findNestedPart(value,key){
  if(!value||typeof value!=='object')return null;
  if(value[key]&&typeof value[key]==='object')return value[key];
@@ -433,7 +456,7 @@ function mapRakuten(payload){
  return rows.map((row,i)=>{
   const h=findNestedPart(row,'hotelBasicInfo')||{};const ri=findNestedPart(row,'hotelRatingInfo')||{};const di=findNestedPart(row,'hotelDetailInfo')||{};
   const text=[h.hotelName,h.hotelSpecial,di.hotelSpecial,di.hotelCaption,h.access].filter(Boolean).join(' ');
-  return {id:'rakuten_'+(h.hotelNo||i),name:h.hotelName||h.hotelKanaName||'名称未取得',pref:h.address1||'',area:h.address2||'',address:[h.address1,h.address2].filter(Boolean).join(''),price:n(h.hotelMinCharge),url:h.hotelInformationUrl||h.planListUrl||'',imageUrl:h.hotelImageUrl||h.hotelThumbnailUrl||'',overall:n(ri.reviewAverage||h.reviewAverage),bath:n(ri.bathAverage||h.bathAverage),meal:n(ri.mealAverage||h.mealAverage),dinner:n(ri.mealAverage||h.mealAverage),breakfast:n(ri.mealAverage||h.mealAverage),reviewCount:n(h.reviewCount||ri.reviewCount),source:'rakuten',features:apiFeatures(text),memo:'楽天トラベルAPI取得結果。料金・空室・プラン内容は公式予約ページで確認してください。'+(di.hotelSpecial||h.hotelSpecial?' '+(di.hotelSpecial||h.hotelSpecial):'')};
+  return {id:'rakuten_'+(h.hotelNo||i),name:h.hotelName||h.hotelKanaName||'名称未取得',pref:h.address1||'',area:h.address2||'',address:[h.address1,h.address2].filter(Boolean).join(''),price:n(h.hotelMinCharge),url:h.hotelInformationUrl||h.planListUrl||'',imageUrl:h.hotelImageUrl||h.hotelThumbnailUrl||'',overall:n(ri.reviewAverage||h.reviewAverage),bath:n(ri.bathAverage||h.bathAverage),meal:n(ri.mealAverage||h.mealAverage),dinner:n(ri.mealAverage||h.mealAverage),breakfast:n(ri.mealAverage||h.mealAverage),reviewCount:n(h.reviewCount||ri.reviewCount),source:'rakuten',features:apiFeatures(text),memo:'楽天トラベルAPI取得候補。条件タグは説明文中の語句から推定したもので、設備・貸切可否を確認済みではありません。料金・空室・プラン内容は予約ページで確認してください。'+(di.hotelSpecial||h.hotelSpecial?' '+(di.hotelSpecial||h.hotelSpecial):'')};
  });
 }
 let apiPage={onsen:1,food:1,all:1};
@@ -455,29 +478,38 @@ function apiPrompt(kind){const prefix={onsen:'o',food:'f',all:'a'}[kind];documen
 function webSearchQuery(kind){
  const fields={onsen:['oPref','oArea','oC'],food:['fPref','fArea','fC'],all:['aPref','aWord','aC']}[kind];
  const words={gensen:'源泉かけ流し',roomOpenAir:'露天風呂付き客室',roomHotSpring:'客室風呂 温泉',familyBath:'貸切風呂 家族風呂',openAir:'露天風呂',privateBath:'貸切風呂',breakfastBuffet:'朝食ビュッフェ',dinnerBuffet:'夕食ビュッフェ',roomDinner:'夕食 部屋食',kaiseki:'会席料理',localFood:'郷土料理',seafood:'海鮮料理'};
- return [val(fields[0]),val(fields[1]).trim(),'温泉 旅館 ホテル',...selected(fields[2]).map(key=>words[key])].filter(Boolean).join(' ');
+ const keys=selected(fields[2]);
+ const bath=bathRequested(keys);
+ return [val(fields[0]),val(fields[1]).trim(),bath?'温泉 (旅館 OR ホテル OR 宿)':'温泉 旅館 ホテル',...keys.filter(k=>!BATH_KEYS.includes(k)).map(key=>words[key]),bath?BATH_OR:''].filter(Boolean).join(' ');
 }
 function webSearchUrl(kind,site=''){
  const query=webSearchQuery(kind)+(site?' site:'+site:'');
- return 'https://www.google.com/search?hl=ja&q='+encodeURIComponent(query);
+ return googleLink(query);
 }
+function googleLink(query){return 'https://www.google.com/search?hl=ja&q='+encodeURIComponent(query)}
 function renderWebSearch(kind){
  const prefix={onsen:'o',food:'f',all:'a'}[kind];
  document.getElementById(prefix+'ResultCount').textContent='（別画面で表示）';
+ const bath=bathRequested(selected({onsen:'oC',food:'fC',all:'aC'}[kind]));
  const destinations=[['Googleで検索結果を開く',''],['じゃらん掲載の宿を探す','jalan.net'],['楽天トラベル掲載の宿を探す','travel.rakuten.co.jp']];
+ if(bath)destinations.push(['ニフティ温泉の貸切風呂候補を探す','onsen.nifty.com']);
  document.getElementById(prefix+'Results').innerHTML=`<article class="card" style="grid-column:1/-1"><h4>実在する宿をネットで探す</h4><p style="font-size:13px;line-height:1.6">検索条件：${esc(webSearchQuery(kind))}</p><div class="actions">${destinations.map(([label,site])=>`<a class="linkbtn" href="${esc(webSearchUrl(kind,site))}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`).join('')}</div><p class="small" style="line-height:1.7">各リンクはGoogle検索を別画面で開きます。じゃらん・楽天トラベルは掲載サイトを絞って検索します。空室・料金・評価や、希望の条件を満たすかは宿・プランのページで確認してください。</p><p class="small">結果が少ないときは、チェックする条件を減らしてください。通信が必要です。</p></article>`;
 }
 const niftyPrefSlugs=['','hokkaido','aomori','iwate','miyagi','akita','yamagata','fukushima','ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','niigata','toyama','ishikawa','fukui','yamanashi','nagano','gifu','shizuoka','aichi','mie','shiga','kyoto','osaka','hyogo','nara','wakayama','tottori','shimane','okayama','hiroshima','yamaguchi','tokushima','kagawa','ehime','kochi','fukuoka','saga','nagasaki','kumamoto','oita','miyazaki','kagoshima','okinawa'];
 function updateNiftyBathSearch(){
  const pref=val('dPref'),slug=niftyPrefSlugs[prefs.indexOf(pref)]||'';
  document.getElementById('niftyBathSearch').href='https://onsen.nifty.com/ft-kashikiri/'+(slug?slug+'/':'');
- document.getElementById('niftyBathSummary').textContent=(pref||'全国')+'の貸切風呂・個室風呂一覧を開きます。';
+ const query=[pref,val('dArea').trim(),'日帰り',BATH_OR,val('dBathKind')].filter(Boolean).join(' ');
+ document.getElementById('niftyBathDetail').href=googleLink(query+' site:onsen.nifty.com');
+ document.getElementById('dayBathWeb').href=googleLink(query);
+ document.getElementById('niftyBathSummary').textContent=(pref||'全国')+'の一覧／詳細検索：'+query;
 }
-function resetDayBath(){document.getElementById('dPref').value='';updateNiftyBathSearch()}
+function resetDayBath(){for(const id of ['dPref','dArea','dBathKind'])document.getElementById(id).value='';updateNiftyBathSearch()}
 updateNiftyBathSearch();
 function changeSearchMode(){
  const mode=document.getElementById('searchMode').value;const web=mode==='web',api=mode==='rakuten';
- document.getElementById('searchModeHelp').textContent=api?'地域や条件を選んで「楽天APIで検索」を押すと、楽天トラベル掲載施設をアプリ内に表示します。':'この端末に登録した宿だけを検索します。';
+ document.getElementById('searchModeHelp').textContent=api?'地域や条件を選んで「楽天APIで検索」を押すと、楽天トラベル掲載施設をアプリ内に表示します。':web?'地域や条件を選ぶと無料Google検索を別画面で開きます。':'この端末に登録した宿だけを検索します。';
+ for(const id of ['oBathWordBox','aBathWordBox'])document.getElementById(id).classList.toggle('hidden',!api);
  for(const id of ['oSort','fSort','aSort'])document.getElementById(id).classList.toggle('hidden',web||api);
  for(const id of ['oPrice','fRating'])document.getElementById(id).closest('.field').classList.toggle('hidden',web||api);
  document.querySelectorAll('[data-search-kind]').forEach(button=>button.textContent=api?'楽天APIで検索':web?'ネットで検索 ↗':'登録した宿を検索');
@@ -496,7 +528,7 @@ function runOnsen(){
  const c=selected('oC'), pref=oPref.value,area=oArea.value.trim(),price=oPrice.value;
  render(sortList(commonFilter(pref,area,price,c),oSort.value),'oResults','oResultCount')
 }
-function resetOnsen(){oPref.value='';oArea.value='';oPrice.value='';document.querySelectorAll('.oC').forEach(x=>x.checked=false);runOnsen()}
+function resetOnsen(){oPref.value='';oArea.value='';oPrice.value='';document.getElementById('oBathWord').value='貸切風呂';document.querySelectorAll('.oC').forEach(x=>x.checked=false);runOnsen()}
 function runFood(){
  if(isWebSearch()){renderWebSearch('food');return}if(isApiSearch()){apiPrompt('food');return}
  data=getData();
@@ -512,7 +544,7 @@ function runAll(){
  let list=commonFilter(pref,'','',c).filter(x=>!w||[x.inn.name,x.inn.area,x.inn.address,x.inn.memo].join(' ').toLowerCase().includes(w));
  render(sortList(list,aSort.value),'aResults','aResultCount')
 }
-function resetAll(){aPref.value='';aWord.value='';document.querySelectorAll('.aC').forEach(x=>x.checked=false);runAll()}
+function resetAll(){aPref.value='';aWord.value='';document.getElementById('aBathWord').value='貸切風呂';document.querySelectorAll('.aC').forEach(x=>x.checked=false);runAll()}
 
 function toggleFav(id){
  let f=getFav(); f=f.includes(id)?f.filter(x=>x!==id):[...f,id];setFav(f);
@@ -578,6 +610,6 @@ function importData(ev){
 
 changeSearchMode();renderFavorites();renderManage();
 </script>
-<script src="./pwa.js?v=1.11.0"></script>
+<script src="./pwa.js?v=1.12.0"></script>
 </body>
 </html>
